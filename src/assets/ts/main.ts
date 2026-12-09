@@ -5,37 +5,45 @@ import CountUtility from './classes/utilities/CountUtility'
 import ChampionList from './classes/models/ChampionList'
 import LootList from './classes/models/LootList'
 
-let cmdClient = new CmdClient()
+// Icons and window buttons must work before the (slow) League client lookup returns.
+DOMUtility.handleEvents()
+
+const cmdClient = new CmdClient()
 cmdClient.getLCUPortAndPassword(async function (
   port: number,
   password: string
 ) {
-  DOMUtility.handleEvents()
   if (!port || !password) {
     DOMUtility.renderConnectionError()
     return
   }
-  let lcuClient = new ApiClient(port, password)
+  const lcuClient = new ApiClient(port, password)
 
-  let { summonerId } = await lcuClient.getCurrentSummoner()
-  let championsData = await lcuClient.getChampions(summonerId)
-  let lootData = await lcuClient.getLoot()
-  let storeCatalog = await lcuClient.getStoreCatalog()
-  let statStones = await lcuClient.getStatstones()
-  let imageData = await lcuClient.fetchChampionImages(championsData)
+  try {
+    const { summonerId } = await lcuClient.getCurrentSummoner()
+    const championsData = await lcuClient.getChampions(summonerId)
+    const lootData = await lcuClient.getLoot()
+    const storeCatalog = await lcuClient.getStoreCatalog()
+    const statStones = await lcuClient.getStatstones()
+    const imageData = await lcuClient.fetchChampionImages(championsData)
 
-  let championList = new ChampionList(
-    championsData,
-    imageData,
-    storeCatalog,
-    statStones
-  ).sortList()
-  let lootList = new LootList(lootData).getList()
-  let counter = new CountUtility(championList.getList(), lootList)
-  let domUtility = new DOMUtility(championList.getList(), counter, lcuClient)
+    const championList = new ChampionList(
+      championsData,
+      imageData,
+      storeCatalog,
+      statStones
+    ).sortList()
+    const lootList = new LootList(lootData).getList()
+    const counter = new CountUtility(championList.getList(), lootList)
+    const domUtility = new DOMUtility(championList.getList(), counter, lcuClient)
 
-  championList.attachLoot(lootList)
-  domUtility.renderCounts()
-  domUtility.renderChampionList()
-  domUtility.handleFilters()
+    championList.attachLoot(lootList)
+    domUtility.renderCounts()
+    domUtility.renderChampionList()
+    domUtility.handleFilters()
+  } catch (error) {
+    // The client is running but not ready (e.g. login screen), or a lookup failed.
+    console.error('Failed to load data from the League client:', error)
+    DOMUtility.renderConnectionError()
+  }
 })
