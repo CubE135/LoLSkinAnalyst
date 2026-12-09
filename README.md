@@ -44,6 +44,7 @@ bun install
 **Scripts**
 - `bun run start` — launches the app in dev mode via Electron Forge + Vite
 - `bun run lint` — runs ESLint over the TypeScript source
+- `bun run typecheck` — type-checks the TypeScript source with `tsc` (no output files)
 - `bun run package` — bundles the app into a runnable folder under `out/` (no installer), useful for a quick smoke test
 - `bun run make` — packages the app and builds distributables into `out/make/` (Windows Squirrel installer, `.deb`, `.rpm`, macOS `.zip`)
   - Note: the Windows Squirrel installer runs and installs silently (no install wizard) and launches the app automatically when finished — that's expected Squirrel behavior, not a bug
