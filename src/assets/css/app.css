@@ -335,8 +335,7 @@ input:focus-visible {
   flex: 1;
   min-height: 0;
   overflow-x: hidden;
-  /* Top padding leaves room for the card hover lift in the first row. */
-  padding: 4px 8px 16px 0;
+  padding: 0 8px 16px 0;
   margin-right: -8px;
 }
 
@@ -364,7 +363,10 @@ input:focus-visible {
 }
 
 .filter-grid-item {
-  margin-bottom: 10px;
+  /* Shuffle forces overflow: hidden on the grid, so the hover lift needs room
+     inside the item itself or the first row's top border gets clipped. */
+  padding-top: 3px;
+  margin-bottom: 7px;
 }
 
 .filter-grid-sizer {

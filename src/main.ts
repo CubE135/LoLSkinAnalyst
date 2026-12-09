@@ -1,10 +1,12 @@
-import { app, BrowserWindow, ipcMain } from 'electron'
+import { app, BrowserWindow, ipcMain, screen } from 'electron'
+import fs from 'node:fs'
 import path from 'node:path'
 import started from 'electron-squirrel-startup'
 import { exec } from 'child_process'
 import https from 'https'
 
 import { setGlobalDispatcher, Agent } from 'undici'
+import { sanitizeWindowState } from './windowState'
 
 // disable SSL verification globally (safe only for local dev)
 setGlobalDispatcher(new Agent({ connect: { rejectUnauthorized: false } }))
@@ -17,13 +19,42 @@ if (started) {
 // Set the App User Model ID
 app.setAppUserModelId('com.squirrel.LoLSkinAnalyst.LoLSkinAnalyst')
 
+const MIN_SIZE = { width: 850, height: 650 }
+const windowStatePath = () => path.join(app.getPath('userData'), 'window-state.json')
+
+/** Size, position and maximized state from the last session, checked against the current screens. */
+function loadWindowState() {
+  let saved: unknown
+  try {
+    saved = JSON.parse(fs.readFileSync(windowStatePath(), 'utf8'))
+  } catch {
+    saved = undefined // first launch or unreadable file
+  }
+  const workAreas = screen.getAllDisplays().map((display) => display.workArea)
+  return sanitizeWindowState(saved, workAreas, MIN_SIZE, MIN_SIZE)
+}
+
+function saveWindowState(window: BrowserWindow) {
+  // Normal bounds: the size to restore to, even when closed while maximized.
+  const state = { ...window.getNormalBounds(), maximized: window.isMaximized() }
+  try {
+    fs.writeFileSync(windowStatePath(), JSON.stringify(state))
+  } catch (error) {
+    console.error('Could not save window state:', error)
+  }
+}
+
 const createWindow = () => {
+  const windowState = loadWindowState()
+
   // Create the browser window.
   const mainWindow = new BrowserWindow({
-    width: 850,
-    height: 650,
-    minWidth: 850,
-    minHeight: 650,
+    width: windowState.width,
+    height: windowState.height,
+    x: windowState.x,
+    y: windowState.y,
+    minWidth: MIN_SIZE.width,
+    minHeight: MIN_SIZE.height,
     icon: path.join(__dirname, '/assets/img/icon.ico'),
     frame: false,
     // Transparent windows cannot be resized on Windows; the UI paints its own background.
@@ -35,6 +66,9 @@ const createWindow = () => {
       preload: path.join(__dirname, 'preload.cjs')
     }
   })
+
+  if (windowState.maximized) mainWindow.maximize()
+  mainWindow.on('close', () => saveWindowState(mainWindow))
 
   // and load the index.html of the app.
   if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
