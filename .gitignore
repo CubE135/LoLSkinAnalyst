@@ -90,3 +90,7 @@ typings/
 
 # Electron-Forge
 out/
+
+# Bun is the package manager; avoid a second lockfile
+package-lock.json
+yarn.lock
