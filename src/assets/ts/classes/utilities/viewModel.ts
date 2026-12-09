@@ -101,3 +101,9 @@ export function partitionSkins(
     shards: c.skinShards
   }
 }
+
+/** Moves `index` by `delta` within a list of `length` items, wrapping at both ends. */
+export function stepIndex(index: number, delta: number, length: number): number {
+  if (length <= 0) return 0
+  return (((index + delta) % length) + length) % length
+}

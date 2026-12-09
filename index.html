@@ -112,6 +112,25 @@
         </div>
       </aside>
 
+      <div id="lightbox" class="lightbox" role="dialog" aria-label="Skin preview" hidden>
+        <button type="button" class="icon-button lightbox-nav" data-step="-1" aria-label="Previous skin">
+          <span data-icon="chevronLeft"></span>
+        </button>
+        <figure class="lightbox-figure">
+          <img id="lightbox-image" class="lightbox-image" alt="" draggable="false" />
+          <figcaption class="lightbox-caption">
+            <span id="lightbox-name"></span>
+            <span id="lightbox-price"></span>
+          </figcaption>
+        </figure>
+        <button type="button" class="icon-button lightbox-nav" data-step="1" aria-label="Next skin">
+          <span data-icon="chevronRight"></span>
+        </button>
+        <button type="button" class="icon-button lightbox-close" aria-label="Close preview">
+          <span data-icon="close"></span>
+        </button>
+      </div>
+
       <section id="error-screen" class="error-screen" hidden>
         <span data-icon="alert"></span>
         <h1>Couldn't reach the League client</h1>

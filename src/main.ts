@@ -22,10 +22,13 @@ const createWindow = () => {
   const mainWindow = new BrowserWindow({
     width: 850,
     height: 650,
+    minWidth: 850,
+    minHeight: 650,
     icon: path.join(__dirname, '/assets/img/icon.ico'),
     frame: false,
-    resizable: false,
-    transparent: true,
+    // Transparent windows cannot be resized on Windows; the UI paints its own background.
+    resizable: true,
+    backgroundColor: '#0e1016',
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,

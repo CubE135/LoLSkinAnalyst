@@ -2,7 +2,13 @@ import { $ } from 'jquery'
 import FilterUtility from '../utilities/FilterUtility'
 import Champion from '../models/Champion'
 import CountUtility from './CountUtility'
-import { buildStats, formatPrice, partitionSkins, type PanelTab } from './viewModel'
+import {
+  buildStats,
+  formatPrice,
+  partitionSkins,
+  stepIndex,
+  type PanelTab
+} from './viewModel'
 import { icons } from '../../icons'
 import ApiClient from '../clients/ApiClient'
 import Skin from '../models/Skin'
@@ -16,6 +22,8 @@ export default class DOMUtility {
 
   panelChampion: Champion | null = null
   panelToken = 0
+  panelItems: { name: string; price: string; splash: string | null }[] = []
+  lightboxIndex: number | null = null
 
   constructor(
     championList: Champion[],
@@ -116,6 +124,16 @@ export default class DOMUtility {
       const tab = (e.currentTarget as HTMLElement).dataset.tab as PanelTab
       if (this.panelChampion) this.openPanel(this.panelChampion, tab)
     })
+    $('#lightbox .lightbox-close').on('click', () => this.closeLightbox())
+    $('#lightbox .lightbox-nav').on('click', (e) => {
+      this.stepLightbox(Number((e.currentTarget as HTMLElement).dataset.step))
+    })
+    $('#lightbox').on('click', (e) => {
+      // A click on the dimmed background (not the image or a button) closes it.
+      if (e.target === e.currentTarget || e.target.classList.contains('lightbox-figure')) {
+        this.closeLightbox()
+      }
+    })
   }
 
   /** Shows the skins panel for a champion, or switches it to another tab. */
@@ -147,8 +165,14 @@ export default class DOMUtility {
     const items: (Skin | SkinShard)[] = parts[tab]
     const tiles = $('#panel-tiles').empty()
     $('#panel-empty').prop('hidden', items.length > 0)
+    this.closeLightbox()
+    this.panelItems = items.map((item) => ({
+      name: item.name,
+      price: tab === 'owned' ? 'Owned' : formatPrice(item).label,
+      splash: null as string | null
+    }))
 
-    items.forEach((item) => {
+    items.forEach((item, index) => {
       const price = formatPrice(item)
       const art = $('<div class="tile-art"></div>').append(
         // A missing splash falls back to the tinted placeholder.
@@ -160,11 +184,13 @@ export default class DOMUtility {
         art.append($('<span class="discount"></span>').text(`−${price.discountPct} %`))
       }
       tiles.append(
-        $('<figure class="tile"></figure>')
+        $('<button type="button" class="tile"></button>')
           .attr('style', `--role-color: ${DOMUtility.roleColor(role)}`)
+          .attr('aria-label', `View ${item.name}`)
+          .on('click', () => this.openLightbox(index))
           .append(
             art,
-            $('<figcaption></figcaption>').append(
+            $('<span class="tile-caption"></span>').append(
               $('<span class="tile-name"></span>').text(item.name),
               $('<span class="tile-price"></span>').text(
                 tab === 'owned' ? 'Owned' : price.label
@@ -175,7 +201,10 @@ export default class DOMUtility {
       getChampionSkinSplashUrlFromId(champion.id, item.id % 1000)
         .then((url) => {
           // Drop results from an earlier render (another champion or tab).
-          if (token === this.panelToken) art.find('img').attr('src', url)
+          if (token !== this.panelToken) return
+          art.find('img').attr('src', url)
+          this.panelItems[index].splash = url
+          if (this.lightboxIndex === index) this.showLightboxItem()
         })
         .catch(() => {
           /* keep the tinted placeholder */
@@ -186,11 +215,49 @@ export default class DOMUtility {
       $('#panel, #panel-scrim').addClass('open')
       $('#panel').attr('aria-hidden', 'false')
       document.addEventListener('keydown', this.onPanelKeydown)
-      document.getElementById('panel-close').focus()
+      // preventScroll: the panel is still off-screen here; scrolling it into view
+      // would shift the whole page sideways during the slide-in.
+      document.getElementById('panel-close').focus({ preventScroll: true })
     }
   }
 
+  openLightbox(index: number) {
+    this.lightboxIndex = index
+    $('#lightbox')
+      .attr('style', $('#panel').attr('style') ?? '')
+      .prop('hidden', false)
+    $('#lightbox .lightbox-nav').prop('hidden', this.panelItems.length < 2)
+    this.showLightboxItem()
+    $('#lightbox .lightbox-close').get(0).focus({ preventScroll: true })
+  }
+
+  showLightboxItem() {
+    const item = this.panelItems[this.lightboxIndex]
+    if (!item) return
+    const image = $('#lightbox-image')
+    if (item.splash) image.attr('src', item.splash)
+    else image.removeAttr('src')
+    image.attr('alt', item.name)
+    $('#lightbox-name').text(item.name)
+    $('#lightbox-price').text(item.price)
+  }
+
+  stepLightbox(delta: number) {
+    if (this.lightboxIndex === null) return
+    this.lightboxIndex = stepIndex(this.lightboxIndex, delta, this.panelItems.length)
+    this.showLightboxItem()
+  }
+
+  closeLightbox() {
+    if (this.lightboxIndex === null) return
+    const index = this.lightboxIndex
+    this.lightboxIndex = null
+    $('#lightbox').prop('hidden', true)
+    $('#panel-tiles .tile').get(index)?.focus({ preventScroll: true })
+  }
+
   closePanel() {
+    this.closeLightbox()
     this.panelToken++
     this.panelChampion = null
     $('#panel, #panel-scrim').removeClass('open')
@@ -199,6 +266,12 @@ export default class DOMUtility {
   }
 
   onPanelKeydown = (e: KeyboardEvent) => {
+    if (this.lightboxIndex !== null) {
+      if (e.key === 'Escape') this.closeLightbox()
+      if (e.key === 'ArrowLeft') this.stepLightbox(-1)
+      if (e.key === 'ArrowRight') this.stepLightbox(1)
+      return
+    }
     if (e.key === 'Escape') this.closePanel()
   }
 }

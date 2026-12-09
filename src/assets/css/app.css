@@ -80,6 +80,8 @@ input:focus-visible {
   display: flex;
   flex-direction: column;
   position: relative;
+  /* Off-screen parts (the closed panel) must never make the page scrollable. */
+  overflow: clip;
 }
 
 .titlebar {
@@ -333,21 +335,39 @@ input:focus-visible {
   flex: 1;
   min-height: 0;
   overflow-x: hidden;
-  padding: 0 8px 16px 0;
+  /* Top padding leaves room for the card hover lift in the first row. */
+  padding: 4px 8px 16px 0;
   margin-right: -8px;
 }
 
 .filter-grid {
   position: relative;
+  --cols: 6;
+
+  @media (min-width: 1000px) {
+    --cols: 7;
+  }
+  @media (min-width: 1150px) {
+    --cols: 8;
+  }
+  @media (min-width: 1300px) {
+    --cols: 9;
+  }
+  @media (min-width: 1450px) {
+    --cols: 10;
+  }
+}
+
+.filter-grid-item,
+.filter-grid-sizer {
+  width: calc((100% - (var(--cols) - 1) * 10px) / var(--cols));
 }
 
 .filter-grid-item {
-  width: calc((100% - 50px) / 6);
   margin-bottom: 10px;
 }
 
 .filter-grid-sizer {
-  width: calc((100% - 50px) / 6);
   margin-left: 10px; /* Shuffle reads the gutter from the sizer's margin */
 }
 
@@ -620,11 +640,21 @@ input:focus-visible {
 }
 
 .tile {
+  display: block;
+  width: 100%;
   margin: 0;
+  padding: 0;
+  text-align: left;
+  cursor: zoom-in;
   border-radius: 10px;
   overflow: hidden;
   background: #181c26;
   border: 1px solid var(--track);
+  transition: border-color 120ms;
+
+  &:hover {
+    border-color: var(--border-hover);
+  }
 
   .tile-art {
     position: relative;
@@ -656,7 +686,7 @@ input:focus-visible {
     color: var(--bg);
   }
 
-  figcaption {
+  .tile-caption {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
@@ -677,5 +707,87 @@ input:focus-visible {
     font-size: 11px;
     color: #b4bacb;
     white-space: nowrap;
+  }
+}
+
+/* Skin image viewer */
+.lightbox {
+  position: absolute;
+  inset: 36px 0 0 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px 20px;
+  background: rgba(5, 6, 10, 0.92);
+  animation: fade-in 150ms ease-out;
+
+  &[hidden] {
+    display: none;
+  }
+
+  .lightbox-figure {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .lightbox-image {
+    max-width: 100%;
+    max-height: calc(100% - 48px);
+    aspect-ratio: 1215 / 717;
+    border-radius: 10px;
+    object-fit: contain;
+    background: color-mix(in srgb, var(--role-color) 14%, var(--surface));
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  }
+
+  .lightbox-caption {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  #lightbox-name {
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  #lightbox-price {
+    color: var(--muted);
+  }
+
+  .lightbox-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+  }
+
+  .lightbox-nav {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1px solid var(--border-raised);
+
+    &[hidden] {
+      visibility: hidden;
+      display: flex;
+    }
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }
