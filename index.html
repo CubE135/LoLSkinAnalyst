@@ -89,6 +89,29 @@
         </div>
       </main>
 
+      <button id="panel-scrim" class="panel-scrim" type="button" tabindex="-1" aria-label="Close panel"></button>
+      <aside id="panel" class="panel" role="dialog" aria-labelledby="panel-title" aria-hidden="true">
+        <div class="panel-header">
+          <img id="panel-icon" class="panel-icon" alt="" draggable="false" />
+          <div class="panel-heading">
+            <h2 id="panel-title"></h2>
+            <p id="panel-meta"></p>
+          </div>
+          <button id="panel-close" type="button" class="icon-button" aria-label="Close">
+            <span data-icon="close"></span>
+          </button>
+        </div>
+        <div class="panel-tabs" role="group" aria-label="Skins">
+          <button type="button" class="panel-tab" data-tab="owned" aria-pressed="true">Owned</button>
+          <button type="button" class="panel-tab" data-tab="notOwned" aria-pressed="false">Not owned</button>
+          <button type="button" class="panel-tab" data-tab="shards" aria-pressed="false">Shards</button>
+        </div>
+        <div class="panel-body scroll">
+          <div id="panel-tiles" class="panel-tiles"></div>
+          <div id="panel-empty" class="grid-message" hidden>Nothing here yet.</div>
+        </div>
+      </aside>
+
       <section id="error-screen" class="error-screen" hidden>
         <span data-icon="alert"></span>
         <h1>Couldn't reach the League client</h1>
@@ -97,25 +120,5 @@
       </section>
     </div>
 
-    <div class="modal fade" id="modal" tabindex="-1">
-      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content text-light">
-          <div class="modal-header">
-            <h5 class="modal-title"></h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-          </div>
-          <div class="modal-body">
-            <div class="container-fluid">
-              <div class="row">
-                <div class="col-12"><div class="spinner"></div></div>
-              </div>
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-          </div>
-        </div>
-      </div>
-    </div>
   </body>
 </html>

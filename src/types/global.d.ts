@@ -207,13 +207,6 @@ declare global {
     query: string
   }
 
-  type BootstrapModalType = {
-    object: bootstrap.Modal
-    element: JQuery<HTMLElement>
-    title: JQuery<HTMLElement>
-    body: JQuery<HTMLElement>
-    body_row: JQuery<HTMLElement>
-  }
 }
 
 export {} // 👈 Required to make this a module

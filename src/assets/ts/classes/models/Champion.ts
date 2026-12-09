@@ -108,7 +108,7 @@ export default class Champion {
       .find('.bar > span')
       .css('width', `${progressPct(ownedSkins, this.skins.length)}%`)
     card.on('click', () => {
-      this.domUtility.openModal('showOwnedSkins', this)
+      this.domUtility.openPanel(this)
     })
 
     this.element = $('<div class="filter-grid-item"></div>')

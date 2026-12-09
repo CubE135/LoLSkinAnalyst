@@ -30,7 +30,6 @@
     "@electron-forge/plugin-vite": "^8",
     "@electron/fuses": "^2",
     "@eslint/js": "^10",
-    "@types/bootstrap": "^5.2.10",
     "@types/electron-squirrel-startup": "^1.0.2",
     "@types/jquery": "^4.0.1",
     "electron": "45.7.0",
@@ -46,11 +45,9 @@
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
     "@fontsource/space-grotesk": "^5.3.1",
-    "bootstrap": "^5.3.8",
     "electron-squirrel-startup": "^1.0.1",
     "jquery": "^4.1.0",
     "shufflejs": "^6.1.2",
-    "tippy.js": "^6.3.7",
     "undici": "^7.16.0"
   }
 }
