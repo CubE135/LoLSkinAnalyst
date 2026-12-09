@@ -1,6 +1,7 @@
 import { $ } from 'jquery'
 import Skin from './Skin'
-import FilterUtility from '../utilities/FilterUtility'
+import { getGroups } from '../utilities/filterGroups'
+import { progressPct } from '../utilities/viewModel'
 import SkinShard from './SkinShard'
 import DOMUtility from '../utilities/DOMUtility'
 
@@ -13,6 +14,7 @@ export default class Champion {
   purchaseDate: number
   title: string
   role: string
+  roles: string[]
   skins: Skin[]
   skinShards: SkinShard[]
   storeItems: StoreCatalogType[]
@@ -20,9 +22,6 @@ export default class Champion {
 
   element: JQuery<HTMLElement>
   domUtility: DOMUtility
-  ownedSkinsBtn: JQuery<HTMLElement>
-  notOwnedSkinsBtn: JQuery<HTMLElement>
-  skinShardsBtn: JQuery<HTMLElement>
 
   constructor(
     championData: ChampionType,
@@ -37,6 +36,7 @@ export default class Champion {
     this.owned = championData.ownership.owned
     this.purchaseDate = championData.purchased
     this.title = championData.title
+    this.roles = championData.roles
     this.role = championData.roles[0]
     this.storeItems = storeItems
     this.statStone = statStone
@@ -73,60 +73,52 @@ export default class Champion {
 
   render(domUtility: DOMUtility) {
     this.domUtility = domUtility
-    this.element = $(
-      `
-            <div class="col-2 filter-grid-item" data-groups='` +
-        FilterUtility.getGroups(this) +
-        `'>
-                <div class="champion_box role_` +
-        this.role +
-        `">
-                    <img src="` +
-        this.imageData +
-        `" alt="` +
-        this.name +
-        ` Image" data-title="` +
-        this.name +
-        `" draggable="false"/>
-                    <div class="bottom"></div>
-                </div>
-            </div>
-        `
-    )
+    const groups = getGroups(this)
+    const ownedSkins = this.getSkins(true).length
+    const shardCount = this.skinShards.length
+
+    const badges = $('<div class="badges"></div>')
+    if (shardCount > 0) {
+      badges.append(
+        $('<span class="badge shard"></span>').text(
+          `${shardCount} ${shardCount === 1 ? 'shard' : 'shards'}`
+        )
+      )
+    }
+    if (groups.includes('filter_sale')) {
+      badges.append($('<span class="badge sale">Sale</span>'))
+    }
+    if (!this.owned) {
+      badges.append($('<span class="badge not-owned">Not owned</span>'))
+    }
+
+    const card = $('<button type="button" class="champ-card"></button>')
+      .attr('data-champion-id', this.id)
+      .attr('style', `--role-color: ${DOMUtility.roleColor(this.role)}`)
+      .append(
+        $('<img class="champ-icon" draggable="false" alt="">').attr('src', this.imageData),
+        $('<span class="champ-name"></span>').text(this.name),
+        $('<span class="champ-skins"></span>').text(
+          `${ownedSkins} / ${this.skins.length} skins`
+        ),
+        $('<span class="bar"><span></span></span>'),
+        badges
+      )
+    card
+      .find('.bar > span')
+      .css('width', `${progressPct(ownedSkins, this.skins.length)}%`)
+    card.on('click', () => {
+      this.domUtility.openPanel(this)
+    })
+
+    this.element = $('<div class="filter-grid-item"></div>')
+      .attr('data-groups', JSON.stringify(groups))
+      .attr('data-name', this.name)
+      .attr('data-owned', ownedSkins)
+      .attr('data-total', this.skins.length)
+      .attr('data-shards', shardCount)
+      .append(card)
     this.element.data('champion', this)
-    this.addButtons()
-    $('#champion_container .champion_list').append(this.element)
-  }
-
-  addButtons() {
-    this.ownedSkinsBtn = $(`
-            <span data-title="Owned Skins">
-                <i class="fas fa-check-circle showOwnedSkins"></i>
-            </span>
-        `)
-    this.notOwnedSkinsBtn = $(`
-            <span data-title="Not owned Skins">
-                <i class="fas fa-times-circle showNotOwnedSkins"></i>
-            </span>
-        `)
-    this.skinShardsBtn = $(`
-            <span data-title="Owned SkinShards">
-                <i class="fas fa-arrow-alt-circle-up showSkinShards"></i>
-            </span>
-        `)
-
-    this.ownedSkinsBtn.on('click', () => {
-      this.domUtility.openModal('showOwnedSkins', this)
-    })
-    this.notOwnedSkinsBtn.on('click', () => {
-      this.domUtility.openModal('showNotOwnedSkins', this)
-    })
-    this.skinShardsBtn.on('click', () => {
-      this.domUtility.openModal('showSkinShards', this)
-    })
-
-    this.element.find('.bottom').append(this.ownedSkinsBtn)
-    this.element.find('.bottom').append(this.notOwnedSkinsBtn)
-    this.element.find('.bottom').append(this.skinShardsBtn)
+    $('#champion-grid').append(this.element)
   }
 }

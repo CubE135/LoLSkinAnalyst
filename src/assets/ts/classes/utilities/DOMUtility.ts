@@ -1,9 +1,23 @@
 import { $ } from 'jquery'
 import FilterUtility from '../utilities/FilterUtility'
-import tippy from 'tippy.js'
-import * as bootstrap from 'bootstrap'
 import Champion from '../models/Champion'
 import CountUtility from './CountUtility'
+import {
+  buildStats,
+  formatPrice,
+  partitionSkins,
+  stepIndex,
+  type PanelTab
+} from './viewModel'
+import { icons } from '../../icons'
+import {
+  defaultDirection,
+  parseSortSetting,
+  type SortKey,
+  type SortSetting
+} from './sorting'
+
+const SORT_STORAGE_KEY = 'champion-sort'
 import ApiClient from '../clients/ApiClient'
 import Skin from '../models/Skin'
 import SkinShard from '../models/SkinShard'
@@ -14,8 +28,10 @@ export default class DOMUtility {
   counter: CountUtility
   lcuClient: ApiClient
 
-  filters: FiltersType
-  modal: BootstrapModalType
+  panelChampion: Champion | null = null
+  panelToken = 0
+  panelItems: { name: string; price: string; splash: string | null }[] = []
+  lightboxIndex: number | null = null
 
   constructor(
     championList: Champion[],
@@ -26,56 +42,51 @@ export default class DOMUtility {
     this.counter = counter
     this.lcuClient = lcuClient
 
-    this.filters = {
-      filter_owned: false,
-      filter_unowned: false,
-      filter_skins_owned: false,
-      filter_skins_unowned: false,
-      filter_shards: false,
-      filter_sale: false,
-      filter_eternals_unowned: false
-    }
-    this.initModal()
+    this.initPanel()
   }
 
   renderCounts() {
-    $('#skins_owned_stat .stat_content .big_number').html(
-      this.counter.skinsOwnedCount.toString()
-    )
-    $('#skins_owned_stat .stat_content span span').html(
-      this.counter.skinsNotOwnedCount.toString()
-    )
-
-    $('#skin_shards_owned_stat .stat_content .big_number').html(
-      this.counter.skinShardCount.toString()
-    )
-    $('#skin_shards_owned_stat .stat_content span span').html(
-      this.counter.skinShardLegendaryCount.toString()
-    )
-
-    $('#champs_owned_stat .stat_content .big_number').html(
-      this.counter.championOwnedCount.toString()
-    )
-    $('#champs_owned_stat .stat_content span span').html(
-      this.counter.championNotOwnedCount.toString()
-    )
+    const stats = buildStats(this.counter)
+    ;(['skins', 'shards', 'champs'] as const).forEach((key) => {
+      const stat = stats[key]
+      const card = $(`[data-stat="${key}"]`)
+      card.find('.stat-value').text(stat.value)
+      card.find('.stat-total').text(stat.total === null ? '' : `/ ${stat.total}`)
+      card.find('.bar > span').css('width', `${stat.pct}%`)
+      card.find('.stat-sub').text(stat.sub)
+    })
   }
 
   renderChampionList() {
-    $('#champion_container .champion_list').empty()
+    $('#champion-grid .filter-grid-item').remove()
     this.championList.forEach((champion) => {
       champion.render(this)
     })
-    $('#champion_count').html('(' + this.championList.length + ')')
-    this.handleTooltips('.champion_box img, .champion_box .bottom span')
+    $('#grid-loading').remove()
+    $('#champion-count').text(this.championList.length.toString())
+  }
+
+  /** CSS colour for an LCU role ("mage", "Support", ...). */
+  static roleColor(role: string): string {
+    const known = ['assassin', 'fighter', 'mage', 'marksman', 'support', 'tank']
+    const key = (role ?? '').toLowerCase()
+    return known.includes(key) ? `var(--role-${key})` : 'var(--muted)'
+  }
+
+  static renderIcons() {
+    document.querySelectorAll<HTMLElement>('[data-icon]').forEach((element) => {
+      const name = element.dataset.icon as keyof typeof icons
+      if (icons[name]) element.outerHTML = icons[name]
+    })
   }
 
   static renderConnectionError() {
-    $('.overlay').css('display', 'flex')
+    document.getElementById('error-screen').hidden = false
   }
 
   static handleEvents() {
-    $(document).on('click', '#reload-page', () => {
+    DOMUtility.renderIcons()
+    $(document).on('click', '#retry', () => {
       location.reload()
     })
     $(document).on('click', '.quit', () => {
@@ -86,163 +97,212 @@ export default class DOMUtility {
     })
   }
 
-  handleTooltips(classes: string) {
-    tippy(classes, {
-      theme: 'custom',
-      content: (reference) => reference.getAttribute('data-title')
-    })
-  }
-
   handleFilters() {
-    let filterUtility = new FilterUtility()
-    let _this = this
-    $(document).on('click', '.filter_container span[id^="filter_"]', (e) => {
-      const targetId = e.target.id as FilterKeyType
-      _this.filters[targetId] = !_this.filters[targetId]
-      _this.setFilterElementStatus(targetId, _this.filters[targetId])
-      filterUtility.filter(this.filters)
+    const filterUtility = new FilterUtility()
+    const state: FilterState = { filters: [], role: 'all', query: '' }
+    let sort = parseSortSetting(localStorage.getItem(SORT_STORAGE_KEY))
+    const apply = () => filterUtility.filter(state, sort)
+
+    const showSort = () => {
+      $('#sort-key').val(sort.key)
+      const label = sort.direction === 'asc' ? 'Sort ascending' : 'Sort descending'
+      $('#sort-direction')
+        .attr({ 'aria-label': label, title: label })
+        .html(icons[sort.direction === 'asc' ? 'arrowUp' : 'arrowDown'])
+    }
+    const setSort = (next: SortSetting) => {
+      sort = next
+      localStorage.setItem(SORT_STORAGE_KEY, JSON.stringify(sort))
+      showSort()
+      apply()
+    }
+    showSort()
+    $('#sort-key').on('change', (e) => {
+      const key = (e.currentTarget as HTMLSelectElement).value as SortKey
+      setSort({ key, direction: defaultDirection(key) })
     })
-    $(document).on('click', '.filter_container .fa-search', (e) => {
-      $('#search_box').show('fast', function () {
-        $('#search_box').trigger('focus')
-      })
+    $('#sort-direction').on('click', () => {
+      setSort({ ...sort, direction: sort.direction === 'asc' ? 'desc' : 'asc' })
     })
-    $(document).on('blur', '#search_box', (e) => {
-      $('#search_box').hide('fast', function () {
-        $('#search_box').val('')
-        filterUtility.filter(_this.filters)
-      })
+
+    $(document).on('click', '.chip[data-filter]', (e) => {
+      const chip = e.currentTarget as HTMLElement
+      const key = chip.dataset.filter as FilterKeyType
+      const active = !state.filters.includes(key)
+      state.filters = active
+        ? [...state.filters, key]
+        : state.filters.filter((filter) => filter !== key)
+      chip.setAttribute('aria-pressed', String(active))
+      apply()
     })
-    $(document).on('keyup', '.filter_container #search_box', (e) => {
-      filterUtility.filter(_this.filters, e.target.value.toLowerCase())
+    $(document).on('click', '.role-tab[data-role]', (e) => {
+      const tab = e.currentTarget as HTMLElement
+      state.role = tab.dataset.role as RoleKey
+      $('.role-tab').attr('aria-pressed', 'false')
+      tab.setAttribute('aria-pressed', 'true')
+      apply()
+    })
+    $(document).on('input', '#search', (e) => {
+      state.query = (e.currentTarget as HTMLInputElement).value
+      apply()
+    })
+    apply()
+  }
+
+  initPanel() {
+    $('#panel-scrim, #panel-close').on('click', () => this.closePanel())
+    $('#panel .panel-tab').on('click', (e) => {
+      const tab = (e.currentTarget as HTMLElement).dataset.tab as PanelTab
+      if (this.panelChampion) this.openPanel(this.panelChampion, tab)
+    })
+    $('#lightbox .lightbox-close').on('click', () => this.closeLightbox())
+    $('#lightbox .lightbox-nav').on('click', (e) => {
+      this.stepLightbox(Number((e.currentTarget as HTMLElement).dataset.step))
+    })
+    $('#lightbox').on('click', (e) => {
+      // A click on the dimmed background (not the image or a button) closes it.
+      if (e.target === e.currentTarget || e.target.classList.contains('lightbox-figure')) {
+        this.closeLightbox()
+      }
     })
   }
 
-  setFilterElementStatus(id: FilterKeyType, status: boolean) {
-    let element = $('#' + id)
-    if (status) {
-      element.addClass('active')
-    } else {
-      element.removeClass('active')
+  /** Shows the skins panel for a champion, or switches it to another tab. */
+  openPanel(champion: Champion, tab: PanelTab = 'owned') {
+    const token = ++this.panelToken
+    this.panelChampion = champion
+    const parts = partitionSkins(champion)
+    const ownedCount = parts.owned.length
+    const role = champion.role ?? ''
+
+    $('#panel').attr('style', `--role-color: ${DOMUtility.roleColor(role)}`)
+    $('#panel-icon').attr('src', champion.imageData)
+    $('#panel-title').text(champion.name)
+    $('#panel-meta').text(
+      `${role.charAt(0).toUpperCase()}${role.slice(1)} · ${ownedCount} of ${champion.skins.length} skins owned`
+    )
+
+    const labels: Record<PanelTab, string> = {
+      owned: 'Owned',
+      notOwned: 'Not owned',
+      shards: 'Shards'
+    }
+    $('#panel .panel-tab').each((_, element) => {
+      const key = element.dataset.tab as PanelTab
+      element.textContent = `${labels[key]} ${parts[key].length}`
+      element.setAttribute('aria-pressed', String(key === tab))
+    })
+
+    const items: (Skin | SkinShard)[] = parts[tab]
+    const tiles = $('#panel-tiles').empty()
+    $('#panel-empty').prop('hidden', items.length > 0)
+    this.closeLightbox()
+    this.panelItems = items.map((item) => ({
+      name: item.name,
+      price: tab === 'owned' ? 'Owned' : formatPrice(item).label,
+      splash: null as string | null
+    }))
+
+    items.forEach((item, index) => {
+      const price = formatPrice(item)
+      const art = $('<div class="tile-art"></div>').append(
+        // A missing splash falls back to the tinted placeholder.
+        $('<img alt="" draggable="false">').on('error', (e) =>
+          e.currentTarget.removeAttribute('src')
+        )
+      )
+      if (tab !== 'owned' && price.discountPct) {
+        art.append($('<span class="discount"></span>').text(`−${price.discountPct} %`))
+      }
+      tiles.append(
+        $('<button type="button" class="tile"></button>')
+          .attr('style', `--role-color: ${DOMUtility.roleColor(role)}`)
+          .attr('aria-label', `View ${item.name}`)
+          .on('click', () => this.openLightbox(index))
+          .append(
+            art,
+            $('<span class="tile-caption"></span>').append(
+              $('<span class="tile-name"></span>').text(item.name),
+              $('<span class="tile-price"></span>').text(
+                tab === 'owned' ? 'Owned' : price.label
+              )
+            )
+          )
+      )
+      getChampionSkinSplashUrlFromId(champion.id, item.id % 1000)
+        .then((url) => {
+          // Drop results from an earlier render (another champion or tab).
+          if (token !== this.panelToken) return
+          art.find('img').attr('src', url)
+          this.panelItems[index].splash = url
+          if (this.lightboxIndex === index) this.showLightboxItem()
+        })
+        .catch(() => {
+          /* keep the tinted placeholder */
+        })
+    })
+
+    if (!$('#panel').hasClass('open')) {
+      $('#panel, #panel-scrim').addClass('open')
+      $('#panel').attr('aria-hidden', 'false')
+      document.addEventListener('keydown', this.onPanelKeydown)
+      // preventScroll: the panel is still off-screen here; scrolling it into view
+      // would shift the whole page sideways during the slide-in.
+      document.getElementById('panel-close').focus({ preventScroll: true })
     }
   }
 
-  initModal() {
-    const modalElement = document.getElementById('modal')!
-    let modal = new bootstrap.Modal(document.getElementById('modal'), {
-      backdrop: true
-    })
-    this.modal = {
-      object: modal,
-      element: $(modalElement),
-      title: $(modalElement).find('.modal-title'),
-      body: $(modalElement).find('.modal-body'),
-      body_row: $(modalElement).find('.modal-body .row')
-    }
+  openLightbox(index: number) {
+    this.lightboxIndex = index
+    $('#lightbox')
+      .attr('style', $('#panel').attr('style') ?? '')
+      .prop('hidden', false)
+    $('#lightbox .lightbox-nav').prop('hidden', this.panelItems.length < 2)
+    this.showLightboxItem()
+    $('#lightbox .lightbox-close').get(0).focus({ preventScroll: true })
   }
 
-  openModal(type: string, champion: Champion) {
-    this.modal.body_row.empty()
-    if (type === 'showOwnedSkins') {
-      this.renderImageTiles(champion, champion.getSkins(true))
-      this.modal.title.text('Owned Skins')
-    } else if (type === 'showNotOwnedSkins') {
-      this.renderImageTiles(champion, champion.getSkins(false))
-      this.modal.title.text('Not owned Skins')
-    } else if (type === 'showSkinShards') {
-      this.renderImageTiles(champion, champion.skinShards)
-      this.modal.title.text('Owned Skin Shards')
-    }
-    this.modal.object.show()
+  showLightboxItem() {
+    const item = this.panelItems[this.lightboxIndex]
+    if (!item) return
+    const image = $('#lightbox-image')
+    if (item.splash) image.attr('src', item.splash)
+    else image.removeAttr('src')
+    image.attr('alt', item.name)
+    $('#lightbox-name').text(item.name)
+    $('#lightbox-price').text(item.price)
   }
 
-  async renderImageTiles(champion: Champion, skins: Skin[] | SkinShard[]) {
-    if (skins.length === 0) {
-      this.modal.body_row.append(`
-                <div class="col-12 text-center">
-                    Nothing found..
-                </div>
-            `)
+  stepLightbox(delta: number) {
+    if (this.lightboxIndex === null) return
+    this.lightboxIndex = stepIndex(this.lightboxIndex, delta, this.panelItems.length)
+    this.showLightboxItem()
+  }
+
+  closeLightbox() {
+    if (this.lightboxIndex === null) return
+    const index = this.lightboxIndex
+    this.lightboxIndex = null
+    $('#lightbox').prop('hidden', true)
+    $('#panel-tiles .tile').get(index)?.focus({ preventScroll: true })
+  }
+
+  closePanel() {
+    this.closeLightbox()
+    this.panelToken++
+    this.panelChampion = null
+    $('#panel, #panel-scrim').removeClass('open')
+    $('#panel').attr('aria-hidden', 'true')
+    document.removeEventListener('keydown', this.onPanelKeydown)
+  }
+
+  onPanelKeydown = (e: KeyboardEvent) => {
+    if (this.lightboxIndex !== null) {
+      if (e.key === 'Escape') this.closeLightbox()
+      if (e.key === 'ArrowLeft') this.stepLightbox(-1)
+      if (e.key === 'ArrowRight') this.stepLightbox(1)
       return
     }
-
-    const skinSplashArtUrls: string[] = []
-    for (const skin of skins) {
-      const skinId = Number(
-        skin.id.toString().replace(champion.id.toString(), '')
-      )
-
-      const splashArtUrl = await getChampionSkinSplashUrlFromId(
-        champion.id,
-        skinId
-      )
-      skinSplashArtUrls[skin.id] = splashArtUrl
-    }
-
-    skins.forEach((skin, key) => {
-      let priceData = this.calcSkinPrice(skin)
-
-      const discountHtml = priceData.discount
-        ? `<span class="discount">-${100 - priceData.discount} %</span>`
-        : ''
-
-      const priceHtml = `<span class="price">
-      ${priceData.price >= 0 ? priceData.price : 'n/a'}
-      <img src="${priceData.icon}" style="width:16px;">
-      </span>`
-
-      const skinTileHtml = `
-      <div class="col-3 skinImageTile" data-title="${skin.name}">
-      <img src="${skinSplashArtUrls[skin.id]}" alt="${skin.name} Image" draggable="false" />
-      ${priceHtml}
-      ${discountHtml}
-      </div>
-      `
-
-      this.modal.body_row.append(skinTileHtml)
-    })
-    this.handleTooltips('.skinImageTile')
-  }
-
-  calcSkinPrice(skin: SkinShard | Skin) {
-    let price: number
-    let isDiscount: boolean
-    let discount: number
-    let currency: string
-    let icon: string
-    if (skin instanceof Skin) {
-      price = skin.storeItem?.sale?.prices[0]?.cost
-      discount = null
-      if (price) {
-        currency = skin.storeItem?.sale?.prices[0].currency
-        discount =
-          100 - Math.round(skin.storeItem?.sale?.prices[0].discount * 100)
-      } else {
-        price = skin.storeItem?.prices[0]?.cost
-        if (price) {
-          currency = skin.storeItem?.prices[0].currency
-        } else {
-          price = -1
-        }
-      }
-    } else if (skin instanceof SkinShard) {
-      currency = 'OE'
-      price = skin.upgradeEssenceValue
-      isDiscount = false
-    } else {
-      price = -1
-      isDiscount = false
-    }
-    if (currency === 'RP') {
-      icon =
-        'https://wiki.leagueoflegends.com/en-us/images/thumb/RP_icon.png/20px-RP_icon.png'
-    } else if (currency === 'OE') {
-      icon =
-        'https://wiki.leagueoflegends.com/en-us/images/thumb/OE_icon.png/20px-OE_icon.png'
-    } else {
-      icon =
-        'https://wiki.leagueoflegends.com/en-us/images/thumb/BE_icon.png/20px-BE_icon.png'
-    }
-    return { price, discount, currency, icon }
+    if (e.key === 'Escape') this.closePanel()
   }
 }

@@ -1,75 +1,44 @@
-import { $ } from 'jquery'
 import Shuffle from 'shufflejs'
-import Champion from '../models/Champion'
+import { matchesChampion } from './filterGroups'
+import { compareChampions, type SortSetting, type SortSource } from './sorting'
+
+type ShuffleItemLike = { element: HTMLElement }
+
+const sortSource = (element: HTMLElement): SortSource => ({
+  name: element.dataset.name ?? '',
+  owned: Number(element.dataset.owned ?? 0),
+  total: Number(element.dataset.total ?? 0),
+  shards: Number(element.dataset.shards ?? 0)
+})
 
 export default class FilterUtility {
-  shuffleInstance
+  shuffleInstance: Shuffle
 
   constructor() {
-    this.shuffleInstance = new Shuffle($('.filter-grid')[0], {
+    this.shuffleInstance = new Shuffle(document.getElementById('champion-grid'), {
       itemSelector: '.filter-grid-item',
-      filterMode: Shuffle.FilterMode.ALL
+      sizer: '.filter-grid-sizer',
+      speed: 200
     })
-    this.shuffleInstance.filter(Shuffle.ALL_ITEMS)
   }
 
-  static hasSkins(champion: Champion) {
-    let result = false
-    champion.skins.forEach((skin) => {
-      if (skin.owned) result = true
-    })
-    return result
-  }
-
-  static getGroups(champion: Champion) {
-    let groups = []
-
-    /** Champion owned */
-    if (champion.owned) groups.push('filter_owned')
-
-    /** Champion not owned */
-    if (!champion.owned) groups.push('filter_unowned')
-
-    /** Skins owned */
-    if (this.hasSkins(champion)) groups.push('filter_skins_owned')
-
-    /** No skins owned */
-    if (!this.hasSkins(champion)) groups.push('filter_skins_unowned')
-
-    /** SkinShards owned */
-    if (champion.skinShards.length > 0) groups.push('filter_shards')
-
-    /** Skins on Sale */
-    if (champion.storeItems.some((item) => item.sale !== null))
-      groups.push('filter_sale')
-
-    /** Eternals Series 1 not owned */
-    if (champion.statStone) {
-      const series1 = champion.statStone.sets.find((e) => e.name === 'Series 1')
-
-      if (series1.stonesOwned !== series1.stonesAvailable)
-        groups.push('filter_eternals_unowned')
-    }
-
-    return JSON.stringify(groups)
-  }
-
-  filter(filters: FiltersType, search = false) {
-    const activeFilters = Object.entries(filters)
-      .filter(([key, value]) => value === true)
-      .map(([key]) => key)
-
-    this.shuffleInstance.filter(function (element, _) {
-      let groups = $(element).data('groups')
-      let hasGroups = activeFilters.every((filter) => groups.includes(filter))
-
-      if (search) {
-        let championTitle = $(element).find('img').data('title').toLowerCase()
-        return championTitle.indexOf(search) !== -1 && hasGroups
-      } else {
-        return hasGroups
+  /** Applies the toolbar state and sort order to the grid; returns how many champions are visible. */
+  filter(state: FilterState, sort: SortSetting): number {
+    this.shuffleInstance.filter(
+      (element: HTMLElement) =>
+        matchesChampion(
+          JSON.parse(element.dataset.groups ?? '[]'),
+          element.dataset.name ?? '',
+          state
+        ),
+      {
+        compare: (a: ShuffleItemLike, b: ShuffleItemLike) =>
+          compareChampions(sortSource(a.element), sortSource(b.element), sort.key, sort.direction)
       }
-    })
-    $('#champion_count').html('(' + this.shuffleInstance.visibleItems + ')')
+    )
+    const visible = this.shuffleInstance.visibleItems
+    document.getElementById('champion-count').textContent = `${visible}`
+    document.getElementById('grid-empty').hidden = visible > 0
+    return visible
   }
 }
