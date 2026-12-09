@@ -30,7 +30,7 @@ Currently, i only offer a windows installer. If you want to install this App on 
 Want to work on the app locally? Here's what you need.
 
 **Prerequisites**
-- [Node.js](https://nodejs.org/) (LTS)
+- [Node.js](https://nodejs.org/) 22.17 or newer (required by Electron Forge 8)
 - [Bun](https://bun.sh/) — the project is developed against Bun, though `npm install`/`npm run <script>` work too since it's a standard package.json setup
 - League of Legends installed, if you want to test anything that talks to the League Client (LCU API) — features like fetching your champions/skins/loot only work while `LeagueClientUx.exe` is actually running
 
