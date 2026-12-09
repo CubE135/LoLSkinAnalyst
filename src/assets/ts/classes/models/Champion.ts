@@ -1,4 +1,4 @@
-import $ from 'jquery'
+import { $ } from 'jquery'
 import Skin from './Skin'
 import FilterUtility from '../utilities/FilterUtility'
 import SkinShard from './SkinShard'

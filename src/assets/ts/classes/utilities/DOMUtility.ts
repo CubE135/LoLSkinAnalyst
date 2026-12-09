@@ -1,4 +1,4 @@
-import $ from 'jquery'
+import { $ } from 'jquery'
 import FilterUtility from '../utilities/FilterUtility'
 import tippy from 'tippy.js'
 import * as bootstrap from 'bootstrap'

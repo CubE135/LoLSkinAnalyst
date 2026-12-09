@@ -1,4 +1,4 @@
-import $ from 'jquery'
+import { $ } from 'jquery'
 import Shuffle from 'shufflejs'
 import Champion from '../models/Champion'
 
