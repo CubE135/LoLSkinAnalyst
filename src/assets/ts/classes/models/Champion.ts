@@ -13,6 +13,7 @@ export default class Champion {
   purchaseDate: number
   title: string
   role: string
+  roles: string[]
   skins: Skin[]
   skinShards: SkinShard[]
   storeItems: StoreCatalogType[]
@@ -37,6 +38,7 @@ export default class Champion {
     this.owned = championData.ownership.owned
     this.purchaseDate = championData.purchased
     this.title = championData.title
+    this.roles = championData.roles
     this.role = championData.roles[0]
     this.storeItems = storeItems
     this.statStone = statStone

@@ -10,7 +10,8 @@
     "make": "electron-forge make",
     "release": "electron-forge release",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "keywords": [],
   "author": {
@@ -39,7 +40,8 @@
     "globals": "^17.15.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8",
-    "vite": "^8"
+    "vite": "^8",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "bootstrap": "^5.3.8",

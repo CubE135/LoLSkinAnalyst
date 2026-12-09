@@ -192,6 +192,21 @@ declare global {
 
   type FilterKeyType = keyof FiltersType
 
+  type RoleKey =
+    | 'all'
+    | 'assassin'
+    | 'fighter'
+    | 'mage'
+    | 'marksman'
+    | 'support'
+    | 'tank'
+
+  type FilterState = {
+    filters: FilterKeyType[]
+    role: RoleKey
+    query: string
+  }
+
   type BootstrapModalType = {
     object: bootstrap.Modal
     element: JQuery<HTMLElement>
