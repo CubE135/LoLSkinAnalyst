@@ -102,8 +102,9 @@ input:focus-visible {
     letter-spacing: 0.2px;
     color: var(--text);
 
-    svg {
-      color: var(--accent);
+    .brand-logo {
+      width: 20px;
+      height: 20px;
     }
   }
 
