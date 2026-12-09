@@ -30,7 +30,7 @@
     "@eslint/js": "^10",
     "@types/bootstrap": "^5.2.10",
     "@types/electron-squirrel-startup": "^1.0.2",
-    "@types/jquery": "^3.5.33",
+    "@types/jquery": "^4.0.1",
     "electron": "45.7.0",
     "eslint": "^10",
     "eslint-import-resolver-typescript": "^4.4.6",
@@ -43,7 +43,7 @@
   "dependencies": {
     "bootstrap": "^5.3.8",
     "electron-squirrel-startup": "^1.0.1",
-    "jquery": "^3.7.1",
+    "jquery": "^4.1.0",
     "shufflejs": "^6.1.2",
     "tippy.js": "^6.3.7",
     "undici": "^7.16.0"
