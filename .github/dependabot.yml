@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: "bun"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      # One PR for all security fixes instead of one per package
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+      # Electron Forge packages must move together
+      electron-forge:
+        patterns:
+          - "@electron-forge/*"
+          - "@electron/*"
+      dev-dependencies:
+        dependency-type: "development"
+        update-types:
+          - "minor"
+          - "patch"
+      production-dependencies:
+        dependency-type: "production"
+        update-types:
+          - "minor"
+          - "patch"
