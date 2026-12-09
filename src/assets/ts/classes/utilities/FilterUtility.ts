@@ -1,39 +1,29 @@
-import { $ } from 'jquery'
 import Shuffle from 'shufflejs'
-import Champion from '../models/Champion'
-import { getGroups } from './filterGroups'
+import { matchesChampion } from './filterGroups'
 
 export default class FilterUtility {
-  shuffleInstance
+  shuffleInstance: Shuffle
 
   constructor() {
-    this.shuffleInstance = new Shuffle($('.filter-grid')[0], {
+    this.shuffleInstance = new Shuffle(document.getElementById('champion-grid'), {
       itemSelector: '.filter-grid-item',
-      filterMode: Shuffle.FilterMode.ALL
+      sizer: '.filter-grid-sizer',
+      speed: 200
     })
-    this.shuffleInstance.filter(Shuffle.ALL_ITEMS)
   }
 
-  static getGroups(champion: Champion) {
-    return JSON.stringify(getGroups(champion))
-  }
-
-  filter(filters: FiltersType, search = false) {
-    const activeFilters = Object.entries(filters)
-      .filter(([key, value]) => value === true)
-      .map(([key]) => key)
-
-    this.shuffleInstance.filter(function (element, _) {
-      let groups = $(element).data('groups')
-      let hasGroups = activeFilters.every((filter) => groups.includes(filter))
-
-      if (search) {
-        let championTitle = $(element).find('img').data('title').toLowerCase()
-        return championTitle.indexOf(search) !== -1 && hasGroups
-      } else {
-        return hasGroups
-      }
-    })
-    $('#champion_count').html('(' + this.shuffleInstance.visibleItems + ')')
+  /** Applies the toolbar state to the grid and returns how many champions are visible. */
+  filter(state: FilterState): number {
+    this.shuffleInstance.filter((element: HTMLElement) =>
+      matchesChampion(
+        JSON.parse(element.dataset.groups ?? '[]'),
+        element.dataset.name ?? '',
+        state
+      )
+    )
+    const visible = this.shuffleInstance.visibleItems
+    document.getElementById('champion-count').textContent = `${visible}`
+    document.getElementById('grid-empty').hidden = visible > 0
+    return visible
   }
 }

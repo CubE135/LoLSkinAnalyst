@@ -4,6 +4,8 @@ import tippy from 'tippy.js'
 import * as bootstrap from 'bootstrap'
 import Champion from '../models/Champion'
 import CountUtility from './CountUtility'
+import { buildStats } from './viewModel'
+import { icons } from '../../icons'
 import ApiClient from '../clients/ApiClient'
 import Skin from '../models/Skin'
 import SkinShard from '../models/SkinShard'
@@ -14,7 +16,6 @@ export default class DOMUtility {
   counter: CountUtility
   lcuClient: ApiClient
 
-  filters: FiltersType
   modal: BootstrapModalType
 
   constructor(
@@ -26,56 +27,51 @@ export default class DOMUtility {
     this.counter = counter
     this.lcuClient = lcuClient
 
-    this.filters = {
-      filter_owned: false,
-      filter_unowned: false,
-      filter_skins_owned: false,
-      filter_skins_unowned: false,
-      filter_shards: false,
-      filter_sale: false,
-      filter_eternals_unowned: false
-    }
     this.initModal()
   }
 
   renderCounts() {
-    $('#skins_owned_stat .stat_content .big_number').html(
-      this.counter.skinsOwnedCount.toString()
-    )
-    $('#skins_owned_stat .stat_content span span').html(
-      this.counter.skinsNotOwnedCount.toString()
-    )
-
-    $('#skin_shards_owned_stat .stat_content .big_number').html(
-      this.counter.skinShardCount.toString()
-    )
-    $('#skin_shards_owned_stat .stat_content span span').html(
-      this.counter.skinShardLegendaryCount.toString()
-    )
-
-    $('#champs_owned_stat .stat_content .big_number').html(
-      this.counter.championOwnedCount.toString()
-    )
-    $('#champs_owned_stat .stat_content span span').html(
-      this.counter.championNotOwnedCount.toString()
-    )
+    const stats = buildStats(this.counter)
+    ;(['skins', 'shards', 'champs'] as const).forEach((key) => {
+      const stat = stats[key]
+      const card = $(`[data-stat="${key}"]`)
+      card.find('.stat-value').text(stat.value)
+      card.find('.stat-total').text(stat.total === null ? '' : `/ ${stat.total}`)
+      card.find('.bar > span').css('width', `${stat.pct}%`)
+      card.find('.stat-sub').text(stat.sub)
+    })
   }
 
   renderChampionList() {
-    $('#champion_container .champion_list').empty()
+    $('#champion-grid .filter-grid-item').remove()
     this.championList.forEach((champion) => {
       champion.render(this)
     })
-    $('#champion_count').html('(' + this.championList.length + ')')
-    this.handleTooltips('.champion_box img, .champion_box .bottom span')
+    $('#grid-loading').remove()
+    $('#champion-count').text(this.championList.length.toString())
+  }
+
+  /** CSS colour for an LCU role ("mage", "Support", ...). */
+  static roleColor(role: string): string {
+    const known = ['assassin', 'fighter', 'mage', 'marksman', 'support', 'tank']
+    const key = (role ?? '').toLowerCase()
+    return known.includes(key) ? `var(--role-${key})` : 'var(--muted)'
+  }
+
+  static renderIcons() {
+    document.querySelectorAll<HTMLElement>('[data-icon]').forEach((element) => {
+      const name = element.dataset.icon as keyof typeof icons
+      if (icons[name]) element.outerHTML = icons[name]
+    })
   }
 
   static renderConnectionError() {
-    $('.overlay').css('display', 'flex')
+    document.getElementById('error-screen').hidden = false
   }
 
   static handleEvents() {
-    $(document).on('click', '#reload-page', () => {
+    DOMUtility.renderIcons()
+    $(document).on('click', '#retry', () => {
       location.reload()
     })
     $(document).on('click', '.quit', () => {
@@ -94,37 +90,32 @@ export default class DOMUtility {
   }
 
   handleFilters() {
-    let filterUtility = new FilterUtility()
-    let _this = this
-    $(document).on('click', '.filter_container span[id^="filter_"]', (e) => {
-      const targetId = e.target.id as FilterKeyType
-      _this.filters[targetId] = !_this.filters[targetId]
-      _this.setFilterElementStatus(targetId, _this.filters[targetId])
-      filterUtility.filter(this.filters)
-    })
-    $(document).on('click', '.filter_container .fa-search', (e) => {
-      $('#search_box').show('fast', function () {
-        $('#search_box').trigger('focus')
-      })
-    })
-    $(document).on('blur', '#search_box', (e) => {
-      $('#search_box').hide('fast', function () {
-        $('#search_box').val('')
-        filterUtility.filter(_this.filters)
-      })
-    })
-    $(document).on('keyup', '.filter_container #search_box', (e) => {
-      filterUtility.filter(_this.filters, e.target.value.toLowerCase())
-    })
-  }
+    const filterUtility = new FilterUtility()
+    const state: FilterState = { filters: [], role: 'all', query: '' }
+    const apply = () => filterUtility.filter(state)
 
-  setFilterElementStatus(id: FilterKeyType, status: boolean) {
-    let element = $('#' + id)
-    if (status) {
-      element.addClass('active')
-    } else {
-      element.removeClass('active')
-    }
+    $(document).on('click', '.chip[data-filter]', (e) => {
+      const chip = e.currentTarget as HTMLElement
+      const key = chip.dataset.filter as FilterKeyType
+      const active = !state.filters.includes(key)
+      state.filters = active
+        ? [...state.filters, key]
+        : state.filters.filter((filter) => filter !== key)
+      chip.setAttribute('aria-pressed', String(active))
+      apply()
+    })
+    $(document).on('click', '.role-tab[data-role]', (e) => {
+      const tab = e.currentTarget as HTMLElement
+      state.role = tab.dataset.role as RoleKey
+      $('.role-tab').attr('aria-pressed', 'false')
+      tab.setAttribute('aria-pressed', 'true')
+      apply()
+    })
+    $(document).on('input', '#search', (e) => {
+      state.query = (e.currentTarget as HTMLInputElement).value
+      apply()
+    })
+    apply()
   }
 
   initModal() {

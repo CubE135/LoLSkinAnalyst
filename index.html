@@ -6,102 +6,95 @@
     <script type="module" src="/src/renderer.ts"></script>
   </head>
   <body>
-    <div class="overlay">
-      <i class="fas fa-bomb"></i>
-      <p>Seems like something exploded!</p>
-      <small>Did you start League of Legends?</small>
-      <button id="reload-page" type="button" class="btn btn-info btn-sm">
-        Yes!
-      </button>
-    </div>
-    <div class="bar">
-      <div class="app-btn minimize">
-        <i class="fas fa-minus"></i>
-      </div>
-      <div class="app-btn quit">
-        <i class="fas fa-times"></i>
-      </div>
-    </div>
-    <div class="container pt-5">
-      <h1 class="brand-title">LoL SkinAnalyst</h1>
-      <div id="round_stat_container" class="row mt-3">
-        <div class="col-4">
-          <h2>Skins Owned</h2>
-          <div id="skins_owned_stat" class="round_stat">
-            <div class="stat_content">
-              <span class="big_number">
-                <i class="fas fa-spinner fa-pulse"></i>
-              </span>
-              <span>
-                Not Owned:
-                <span>
-                  <i class="fas fa-spinner fa-pulse"></i>
-                </span>
-              </span>
+    <div class="app">
+      <header class="titlebar">
+        <div class="brand"><span data-icon="mark"></span>SkinAnalyst</div>
+        <div class="window-buttons">
+          <button type="button" class="icon-button minimize" aria-label="Minimize">
+            <span data-icon="minimize"></span>
+          </button>
+          <button type="button" class="icon-button quit" aria-label="Close">
+            <span data-icon="close"></span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <section class="stats" aria-label="Collection overview">
+          <div class="stat" data-stat="skins">
+            <div class="stat-label">Skins owned</div>
+            <div class="stat-number">
+              <span class="stat-value">–</span><span class="stat-total"></span>
+            </div>
+            <div class="bar"><span></span></div>
+            <div class="stat-sub">&nbsp;</div>
+          </div>
+          <div class="stat" data-stat="shards">
+            <div class="stat-label">Skin shards</div>
+            <div class="stat-number">
+              <span class="stat-value">–</span><span class="stat-total"></span>
+            </div>
+            <div class="bar" style="--bar-color: var(--role-fighter)"><span></span></div>
+            <div class="stat-sub">&nbsp;</div>
+          </div>
+          <div class="stat" data-stat="champs">
+            <div class="stat-label">Champions owned</div>
+            <div class="stat-number">
+              <span class="stat-value">–</span><span class="stat-total"></span>
+            </div>
+            <div class="bar" style="--bar-color: var(--role-marksman)"><span></span></div>
+            <div class="stat-sub">&nbsp;</div>
+          </div>
+        </section>
+
+        <section class="toolbar" aria-label="Filters">
+          <div class="toolbar-row">
+            <label class="search">
+              <span data-icon="search"></span>
+              <span class="sr-only">Search champions</span>
+              <input id="search" type="text" placeholder="Search champions" autocomplete="off" />
+            </label>
+            <div class="segmented" role="group" aria-label="Role">
+              <button type="button" class="role-tab" data-role="all" aria-pressed="true">All</button>
+              <button type="button" class="role-tab" data-role="assassin" aria-pressed="false">Assassin</button>
+              <button type="button" class="role-tab" data-role="fighter" aria-pressed="false">Fighter</button>
+              <button type="button" class="role-tab" data-role="mage" aria-pressed="false">Mage</button>
+              <button type="button" class="role-tab" data-role="marksman" aria-pressed="false">Marksman</button>
+              <button type="button" class="role-tab" data-role="support" aria-pressed="false">Support</button>
+              <button type="button" class="role-tab" data-role="tank" aria-pressed="false">Tank</button>
             </div>
           </div>
-        </div>
-        <div class="col-4">
-          <h2>Skin Shards Owned</h2>
-          <div id="skin_shards_owned_stat" class="round_stat">
-            <div class="stat_content">
-              <span class="big_number">
-                <i class="fas fa-spinner fa-pulse"></i>
-              </span>
-              <span>
-                Legendary:
-                <span>
-                  <i class="fas fa-spinner fa-pulse"></i>
-                </span>
-              </span>
-            </div>
+          <div class="chips">
+            <button type="button" class="chip" data-filter="filter_owned" aria-pressed="false">Champ owned</button>
+            <button type="button" class="chip" data-filter="filter_unowned" aria-pressed="false">Champ not owned</button>
+            <button type="button" class="chip" data-filter="filter_skins_owned" aria-pressed="false">Has skins</button>
+            <button type="button" class="chip" data-filter="filter_skins_unowned" aria-pressed="false">No skins</button>
+            <button type="button" class="chip" data-filter="filter_shards" aria-pressed="false">Has shards</button>
+            <button type="button" class="chip" data-filter="filter_sale" aria-pressed="false">On sale</button>
+            <button type="button" class="chip" data-filter="filter_eternals_unowned" aria-pressed="false">Eternals missing</button>
           </div>
+        </section>
+
+        <div class="grid-header">
+          <h2>Champions <span id="champion-count"></span></h2>
+          <span class="hint">Click a champion for skins</span>
         </div>
-        <div class="col-4">
-          <h2>Champs Owned</h2>
-          <div id="champs_owned_stat" class="round_stat">
-            <div class="stat_content">
-              <span class="big_number">
-                <i class="fas fa-spinner fa-pulse"></i>
-              </span>
-              <span>
-                Not Owned:
-                <span>
-                  <i class="fas fa-spinner fa-pulse"></i>
-                </span>
-              </span>
-            </div>
+
+        <div class="grid-scroll scroll">
+          <div id="grid-loading" class="grid-message"><div class="spinner"></div></div>
+          <div id="champion-grid" class="filter-grid">
+            <div class="filter-grid-sizer"></div>
           </div>
+          <div id="grid-empty" class="grid-message" hidden>No champions match these filters.</div>
         </div>
-      </div>
-      <div id="champion_container" class="row mt-5">
-        <div class="col-12">
-          <h2>
-            Champions
-            <small id="champion_count"
-              >(<i class="fas fa-spinner fa-pulse"></i>)</small
-            >
-          </h2>
-          <div class="filter_container mb-3">
-            <span id="filter_owned">Champ Owned</span>
-            <span id="filter_unowned">Champ not Owned</span>
-            <span id="filter_skins_owned">Skins Owned</span>
-            <span id="filter_skins_unowned">Skins not Owned</span>
-            <span id="filter_shards">Shards Owned</span>
-            <span id="filter_sale">Skins on Sale</span>
-            <span id="filter_eternals_unowned">Eternals not Owned</span>
-            <span id="search">
-              <i class="fas fa-search"></i>
-              <input type="text" class="form-control" id="search_box" />
-            </span>
-          </div>
-        </div>
-        <div class="row champion_list filter-grid">
-          <div class="col-12 spinner">
-            <i class="fas fa-spinner fa-pulse"></i>
-          </div>
-        </div>
-      </div>
+      </main>
+
+      <section id="error-screen" class="error-screen" hidden>
+        <span data-icon="alert"></span>
+        <h1>Couldn't reach the League client</h1>
+        <p>Is League of Legends running?</p>
+        <button id="retry" type="button" class="primary-button">Retry</button>
+      </section>
     </div>
 
     <div class="modal fade" id="modal" tabindex="-1">
@@ -109,30 +102,17 @@
         <div class="modal-content text-light">
           <div class="modal-header">
             <h5 class="modal-title"></h5>
-            <button
-              type="button"
-              class="btn-close"
-              data-bs-dismiss="modal"
-              aria-label="Close"
-            ></button>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">
             <div class="container-fluid">
               <div class="row">
-                <div class="col-12 spinner">
-                  <i class="fas fa-spinner fa-pulse"></i>
-                </div>
+                <div class="col-12"><div class="spinner"></div></div>
               </div>
             </div>
           </div>
           <div class="modal-footer">
-            <button
-              type="button"
-              class="btn btn-secondary"
-              data-bs-dismiss="modal"
-            >
-              Close
-            </button>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
           </div>
         </div>
       </div>
