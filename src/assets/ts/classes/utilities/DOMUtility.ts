@@ -10,6 +10,14 @@ import {
   type PanelTab
 } from './viewModel'
 import { icons } from '../../icons'
+import {
+  defaultDirection,
+  parseSortSetting,
+  type SortKey,
+  type SortSetting
+} from './sorting'
+
+const SORT_STORAGE_KEY = 'champion-sort'
 import ApiClient from '../clients/ApiClient'
 import Skin from '../models/Skin'
 import SkinShard from '../models/SkinShard'
@@ -92,7 +100,30 @@ export default class DOMUtility {
   handleFilters() {
     const filterUtility = new FilterUtility()
     const state: FilterState = { filters: [], role: 'all', query: '' }
-    const apply = () => filterUtility.filter(state)
+    let sort = parseSortSetting(localStorage.getItem(SORT_STORAGE_KEY))
+    const apply = () => filterUtility.filter(state, sort)
+
+    const showSort = () => {
+      $('#sort-key').val(sort.key)
+      const label = sort.direction === 'asc' ? 'Sort ascending' : 'Sort descending'
+      $('#sort-direction')
+        .attr({ 'aria-label': label, title: label })
+        .html(icons[sort.direction === 'asc' ? 'arrowUp' : 'arrowDown'])
+    }
+    const setSort = (next: SortSetting) => {
+      sort = next
+      localStorage.setItem(SORT_STORAGE_KEY, JSON.stringify(sort))
+      showSort()
+      apply()
+    }
+    showSort()
+    $('#sort-key').on('change', (e) => {
+      const key = (e.currentTarget as HTMLSelectElement).value as SortKey
+      setSort({ key, direction: defaultDirection(key) })
+    })
+    $('#sort-direction').on('click', () => {
+      setSort({ ...sort, direction: sort.direction === 'asc' ? 'desc' : 'asc' })
+    })
 
     $(document).on('click', '.chip[data-filter]', (e) => {
       const chip = e.currentTarget as HTMLElement

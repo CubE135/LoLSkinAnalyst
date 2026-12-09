@@ -77,7 +77,20 @@
 
         <div class="grid-header">
           <h2>Champions <span id="champion-count"></span></h2>
-          <span class="hint">Click a champion for skins</span>
+          <div class="sort">
+            <label for="sort-key">Sort by</label>
+            <select id="sort-key">
+              <option value="name">Name</option>
+              <option value="owned">Skins owned</option>
+              <option value="progress">Collection %</option>
+              <option value="missing">Skins missing</option>
+              <option value="total">Total skins</option>
+              <option value="shards">Shards</option>
+            </select>
+            <button id="sort-direction" type="button" class="icon-button sort-direction" aria-label="Sort descending" title="Sort descending">
+              <span data-icon="arrowDown"></span>
+            </button>
+          </div>
         </div>
 
         <div class="grid-scroll scroll">
