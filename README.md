@@ -2,7 +2,7 @@
 
 This App will give you detailed Information about your League Of Legends Skin Inventory.
 
-![Screenshot](https://raw.githubusercontent.com/CubE135/lolskinanalyst/master/src/assets/img/screenshot.png)
+![Screenshot](src/assets/img/screenshot.png)
 
 ## Installation
 
