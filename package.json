@@ -47,7 +47,7 @@
     "@fontsource/space-grotesk": "^5.3.1",
     "electron-squirrel-startup": "^1.0.1",
     "jquery": "^4.1.0",
-    "shufflejs": "^6.1.2",
+    "shufflejs": "^7.1.0",
     "undici": "^8.14.1"
   }
 }
