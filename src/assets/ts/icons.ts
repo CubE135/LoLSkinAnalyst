@@ -2,6 +2,7 @@ const svg = (paths: string, size = 16) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`
 
 export const icons: Record<
+  | 'info'
   | 'minimize'
   | 'close'
   | 'search'
@@ -12,6 +13,7 @@ export const icons: Record<
   | 'arrowDown',
   string
 > = {
+  info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', 14),
   minimize: svg('<path d="M5 12h14"/>', 14),
   close: svg('<path d="M6 6l12 12M18 6L6 18"/>', 14),
   chevronLeft: svg('<path d="M15 6l-6 6 6 6"/>', 20),

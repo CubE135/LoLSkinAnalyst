@@ -297,6 +297,8 @@ export default class DOMUtility {
   }
 
   onPanelKeydown = (e: KeyboardEvent) => {
+    // The About dialog is on top and handles its own keys.
+    if (document.querySelector('dialog[open]')) return
     if (this.lightboxIndex !== null) {
       if (e.key === 'Escape') this.closeLightbox()
       if (e.key === 'ArrowLeft') this.stepLightbox(-1)
