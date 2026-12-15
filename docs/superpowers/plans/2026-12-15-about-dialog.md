@@ -9,14 +9,14 @@
 ## Global Constraints
 
 - No new dependencies.
-- Repository URL: `https://github.com/CubE135/LoL-SkinAnalyst`
+- Repository URL: `https://github.com/CubE135/LoLSkinAnalyst`
 - The version comes only from `package.json`.
 
 ## Review Focus
 
 - Escape with the panel and About both open: closes only About.
 - About on the connection error screen: opens above it.
-- Lookalike URLs (`github.com.evil.com`, `LoL-SkinAnalyst-evil`): never opened.
+- Lookalike URLs (`github.com.evil.com`, `LoLSkinAnalyst-evil`): never opened.
 
 ### Task 1: External links
 

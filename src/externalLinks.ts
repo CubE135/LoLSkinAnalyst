@@ -1,4 +1,4 @@
-const REPOSITORY = 'https://github.com/CubE135/LoL-SkinAnalyst'
+const REPOSITORY = 'https://github.com/CubE135/LoLSkinAnalyst'
 
 /** Only this app's own GitHub pages may be opened in the default browser. */
 export function isAllowedExternalUrl(url: string): boolean {
