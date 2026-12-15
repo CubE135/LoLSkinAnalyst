@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, screen } from 'electron'
+import { app, BrowserWindow, ipcMain, screen, shell } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
 import started from 'electron-squirrel-startup'
@@ -6,6 +6,7 @@ import { exec } from 'child_process'
 import https from 'https'
 
 import { setGlobalDispatcher, Agent } from 'undici'
+import { isAllowedExternalUrl } from './externalLinks'
 import { sanitizeWindowState } from './windowState'
 
 // disable SSL verification globally (safe only for local dev)
@@ -69,6 +70,12 @@ const createWindow = () => {
 
   if (windowState.maximized) mainWindow.maximize()
   mainWindow.on('close', () => saveWindowState(mainWindow))
+
+  // Links open in the default browser, never in a new app window.
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (isAllowedExternalUrl(url)) shell.openExternal(url)
+    return { action: 'deny' }
+  })
 
   // and load the index.html of the app.
   if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {

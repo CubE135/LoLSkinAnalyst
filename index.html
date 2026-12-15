@@ -12,6 +12,9 @@
           <img class="brand-logo" src="/src/assets/img/logo.png" alt="" draggable="false" />LoL SkinAnalyst
         </div>
         <div class="window-buttons">
+          <button type="button" class="icon-button" aria-label="About" title="About" command="show-modal" commandfor="about">
+            <span data-icon="info"></span>
+          </button>
           <button type="button" class="icon-button minimize" aria-label="Minimize">
             <span data-icon="minimize"></span>
           </button>
@@ -152,6 +155,20 @@
         <p>Is League of Legends running?</p>
         <button id="retry" type="button" class="primary-button">Retry</button>
       </section>
+
+      <dialog id="about" class="about" aria-labelledby="about-title" closedby="any">
+        <button type="button" class="icon-button about-close" aria-label="Close" command="close" commandfor="about">
+          <span data-icon="close"></span>
+        </button>
+        <img class="about-logo" src="/src/assets/img/logo.png" alt="" draggable="false" />
+        <h2 id="about-title">LoL SkinAnalyst</h2>
+        <p class="about-version">Version %APP_VERSION%</p>
+        <p class="about-links">
+          <a href="https://github.com/CubE135/LoL-SkinAnalyst" target="_blank">GitHub</a>
+          <a href="https://github.com/CubE135/LoL-SkinAnalyst/issues" target="_blank">Report an issue</a>
+        </p>
+        <p>MIT License · CubE135</p>
+      </dialog>
     </div>
 
   </body>
